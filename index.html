@@ -370,21 +370,31 @@
     *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
   }
 /* 霓虹残响：避开底部结束回合按钮 */
-body .bgm-orb{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z:100;}
-/* ---------- 悬浮音乐球 ---------- */
+body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-color:var(--pink);--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z:100;}
+/* ---------- 悬浮音乐球（跟随全局主题） ---------- */
 .bgm-orb{
+  --bgm-accent: var(--theme-color, var(--rose, currentColor));
+  --bgm-accent-2: var(--theme-color-2, var(--violet, currentColor));
+  --bgm-glow: var(--glow-color, var(--bgm-accent));
   position:fixed;
   right:calc(18px + env(safe-area-inset-right,0px));
   bottom:var(--bgm-bottom,calc(18px + env(safe-area-inset-bottom,0px)));
   z-index:var(--bgm-z,85);
   width:52px;height:52px;padding:0;
   display:grid;place-items:center;
-  border-radius:50%;cursor:grab;font:inherit;color:#fff;
-  border:1px solid rgba(255,158,196,.58);
-  background:linear-gradient(145deg,rgba(255,111,168,.22),rgba(169,139,255,.26));
+  border-radius:50%;cursor:grab;font:inherit;color:var(--bgm-accent);
+  border:1px solid var(--bgm-accent);
+  border-color:color-mix(in srgb,var(--bgm-accent) 58%,transparent);
+  background:rgba(8,10,20,.62);
+  background:linear-gradient(145deg,
+    color-mix(in srgb,var(--bgm-accent) 22%,transparent),
+    color-mix(in srgb,var(--bgm-accent-2) 26%,transparent));
   box-shadow:
-    0 10px 30px -12px rgba(255,111,168,.85),
-    0 0 28px -10px rgba(169,139,255,.9);
+    0 10px 30px -12px var(--bgm-glow),
+    0 0 28px -10px var(--bgm-glow);
+  box-shadow:
+    0 10px 30px -12px color-mix(in srgb,var(--bgm-glow) 85%,transparent),
+    0 0 28px -10px color-mix(in srgb,var(--bgm-glow) 90%,transparent);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   transition:transform .25s,border-color .25s,box-shadow .25s,background .25s;
   -webkit-tap-highlight-color:transparent;
@@ -392,13 +402,16 @@ body .bgm-orb{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z:
 }
 .bgm-orb:hover,.bgm-orb:focus-visible{
   transform:translateY(-3px) scale(1.04);
-  border-color:rgba(255,190,235,.92);
+  border-color:var(--bgm-accent);
   box-shadow:
-    0 16px 38px -12px rgba(255,111,168,1),
-    0 0 38px -8px rgba(169,139,255,.95);
+    0 16px 38px -12px var(--bgm-glow),
+    0 0 38px -8px var(--bgm-glow);
+  box-shadow:
+    0 16px 38px -12px color-mix(in srgb,var(--bgm-glow) 90%,transparent),
+    0 0 38px -8px color-mix(in srgb,var(--bgm-glow) 95%,transparent);
   outline:none;
 }
-.bgm-orb:focus-visible{outline:1px solid rgba(255,190,235,.9);outline-offset:4px}
+.bgm-orb:focus-visible{outline:1px solid var(--bgm-accent);outline-offset:4px}
 .bgm-orb.is-dragging{
   cursor:grabbing;
   transform:none;
@@ -408,25 +421,34 @@ body .bgm-orb{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z:
 .bgm-orb.is-dragging .bgm-icon{animation:none}
 .bgm-orb .bgm-icon{
   position:relative;z-index:1;
-  display:block;font-size:1.25rem;line-height:1;
-  filter:drop-shadow(0 0 8px rgba(255,158,196,.85));
+  display:block;width:22px;height:22px;
+  color:var(--bgm-accent);
+  filter:drop-shadow(0 0 8px var(--bgm-glow));
   animation:bgmFloat 2.8s ease-in-out infinite;
+  pointer-events:none;
 }
+.bgm-orb .bgm-icon svg{display:block;width:100%;height:100%;fill:currentColor}
 .bgm-orb .bgm-ring{
   position:absolute;inset:-7px;border-radius:50%;
-  border:1px solid rgba(255,158,196,.42);
+  border:1px solid var(--bgm-accent);
   opacity:0;pointer-events:none;
 }
 .bgm-orb.is-playing{
-  border-color:rgba(255,158,196,.92);
-  background:linear-gradient(145deg,rgba(255,111,168,.34),rgba(169,139,255,.36));
+  border-color:var(--bgm-accent);
+  background:rgba(8,10,20,.72);
+  background:linear-gradient(145deg,
+    color-mix(in srgb,var(--bgm-accent) 38%,transparent),
+    color-mix(in srgb,var(--bgm-accent-2) 42%,transparent));
   box-shadow:
-    0 12px 36px -10px rgba(255,111,168,1),
-    0 0 44px -8px rgba(169,139,255,1);
+    0 12px 36px -10px var(--bgm-glow),
+    0 0 44px -8px var(--bgm-glow);
+  box-shadow:
+    0 12px 36px -10px color-mix(in srgb,var(--bgm-glow) 90%,transparent),
+    0 0 44px -8px color-mix(in srgb,var(--bgm-glow) 100%,transparent);
 }
 .bgm-orb.is-playing .bgm-icon{
   animation:bgmBeat 1.15s ease-in-out infinite;
-  filter:drop-shadow(0 0 10px rgba(255,158,196,1));
+  filter:drop-shadow(0 0 10px var(--bgm-glow));
 }
 .bgm-orb.is-playing .bgm-ring{animation:bgmPulse 2s ease-out infinite}
 @keyframes bgmFloat{50%{transform:translateY(-2px)}}
@@ -441,7 +463,7 @@ body .bgm-orb{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z:
     width:46px;height:46px;
     right:calc(12px + env(safe-area-inset-right,0px));
   }
-  .bgm-orb .bgm-icon{font-size:1.1rem}
+  .bgm-orb .bgm-icon{width:20px;height:20px}
 }
 @media (prefers-reduced-motion:reduce){
   .bgm-orb .bgm-icon,
@@ -858,7 +880,9 @@ body .bgm-orb{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z:
 <audio id="bgm-audio" src="https://slildisn.github.io/bgm.mp3" loop preload="auto"></audio>
 <button type="button" class="bgm-orb" id="bgm-toggle" aria-label="播放背景音乐" aria-pressed="false" title="播放背景音乐">
   <span class="bgm-ring" aria-hidden="true"></span>
-  <span class="bgm-icon" aria-hidden="true">🎵</span>
+  <span class="bgm-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+  </span>
 </button>
 
 <script>
@@ -870,7 +894,6 @@ body .bgm-orb{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z:
   const audio = document.getElementById('bgm-audio')
   const orb = document.getElementById('bgm-toggle')
   if (!audio || !orb) return
-  const icon = orb.querySelector('.bgm-icon')
   const TARGET_VOLUME = 0.45
   const isTouchOrb = event => !!(event.target && event.target.closest && event.target.closest('#bgm-toggle'))
   const DRAG_THRESHOLD = 5
@@ -901,7 +924,6 @@ body .bgm-orb{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z:
   function paint(isPlaying) {
     orb.classList.toggle('is-playing', isPlaying)
     orb.setAttribute('aria-pressed', String(isPlaying))
-    if (icon) icon.textContent = isPlaying ? '🎶' : '🎵'
     updateLabel(isPlaying)
   }
 
