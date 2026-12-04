@@ -379,7 +379,7 @@ body .bgm-toggle{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm
   z-index:var(--bgm-z,85);
   width:52px;height:52px;padding:0;
   display:grid;place-items:center;
-  border-radius:50%;cursor:pointer;font:inherit;color:#fff;
+  border-radius:50%;cursor:grab;font:inherit;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;
   border:1px solid rgba(255,158,196,.58);
   background:linear-gradient(145deg,rgba(255,111,168,.22),rgba(169,139,255,.26));
   box-shadow:
@@ -398,6 +398,13 @@ body .bgm-toggle{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm
   outline:none;
 }
 .bgm-toggle:focus-visible{outline:1px solid rgba(255,190,235,.9);outline-offset:4px}
+.bgm-toggle.is-dragging{
+  cursor:grabbing;
+  transform:none;
+  transition:none;
+  will-change:left,top;
+}
+.bgm-toggle.is-dragging .bgm-icon{animation:none}
 .bgm-toggle .bgm-icon{
   position:relative;z-index:1;
   font-size:1.25rem;line-height:1;
@@ -861,8 +868,14 @@ body .bgm-toggle{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm
   const icon = btn.querySelector('.bgm-icon')
   const TARGET_VOLUME = 0.45
   const isTouchButton = event => !!(event.target && event.target.closest && event.target.closest('#bgm-toggle'))
+  const DRAG_THRESHOLD = 5
+  const EDGE_GAP = 6
   let fadeFrame = 0
   let starting = false
+  let ignoreClickUntil = 0
+  let drag = null
+  let activeTouchId = null
+  let lastTouchAt = 0
 
   audio.loop = true
   audio.volume = 0
@@ -915,21 +928,135 @@ body .bgm-toggle{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm
     fadeTo(0, 320, true)
   }
 
-  btn.addEventListener('click', event => {
-    event.preventDefault()
-    event.stopPropagation()
-    if (audio.paused) start()
-    else stop()
-  })
-  btn.addEventListener('pointerdown', event => { event.stopPropagation() }, { passive: true })
-  btn.addEventListener('keydown', event => { event.stopPropagation() })
-
   audio.addEventListener('play', () => paint(true))
   audio.addEventListener('pause', () => paint(false))
   audio.addEventListener('error', () => {
     btn.title = '背景音乐加载失败'
     btn.setAttribute('aria-label', '背景音乐加载失败')
   })
+
+  // 点击切换播放状态。拖拽结束后的 click 会被 ignoreClickUntil 吃掉。
+  btn.addEventListener('click', event => {
+    event.preventDefault()
+    event.stopPropagation()
+    if (Date.now() < ignoreClickUntil) return
+    if (audio.paused) start()
+    else stop()
+  })
+  btn.addEventListener('pointerdown', event => { event.stopPropagation() }, { passive: true })
+  btn.addEventListener('keydown', event => { event.stopPropagation() })
+
+  function clampPosition(x, y) {
+    const w = btn.offsetWidth || 52
+    const h = btn.offsetHeight || 52
+    const maxX = Math.max(EDGE_GAP, window.innerWidth - w - EDGE_GAP)
+    const maxY = Math.max(EDGE_GAP, window.innerHeight - h - EDGE_GAP)
+    return {
+      x: Math.min(maxX, Math.max(EDGE_GAP, x)),
+      y: Math.min(maxY, Math.max(EDGE_GAP, y))
+    }
+  }
+
+  function beginDrag(x, y) {
+    const rect = btn.getBoundingClientRect()
+    drag = { startX: x, startY: y, left: rect.left, top: rect.top, moved: false }
+  }
+
+  function moveDrag(x, y, event) {
+    if (!drag) return
+    const dx = x - drag.startX
+    const dy = y - drag.startY
+    if (!drag.moved && Math.hypot(dx, dy) > DRAG_THRESHOLD) {
+      drag.moved = true
+      btn.classList.add('is-dragging')
+    }
+    if (!drag.moved) return
+    if (event && event.cancelable) event.preventDefault()
+    const pos = clampPosition(drag.left + dx, drag.top + dy)
+    btn.style.right = 'auto'
+    btn.style.bottom = 'auto'
+    btn.style.left = pos.x + 'px'
+    btn.style.top = pos.y + 'px'
+  }
+
+  function finishDrag(event) {
+    if (!drag) return
+    const moved = drag.moved
+    drag = null
+    activeTouchId = null
+    btn.classList.remove('is-dragging')
+    if (moved) {
+      ignoreClickUntil = Date.now() + 450
+      if (event && event.cancelable) event.preventDefault()
+    }
+  }
+
+  function keepInside() {
+    if (!btn.style.left) return
+    const pos = clampPosition(parseFloat(btn.style.left) || 0, parseFloat(btn.style.top) || 0)
+    btn.style.left = pos.x + 'px'
+    btn.style.top = pos.y + 'px'
+  }
+
+  window.addEventListener('resize', keepInside)
+  window.addEventListener('orientationchange', () => setTimeout(keepInside, 120))
+  window.addEventListener('blur', () => finishDrag())
+
+  // PC：mousedown / mousemove / mouseup
+  btn.addEventListener('mousedown', event => {
+    if (event.button !== 0 || Date.now() - lastTouchAt < 700) return
+    event.stopPropagation()
+    beginDrag(event.clientX, event.clientY)
+    function onMove(e) {
+      if (!drag) return
+      e.stopPropagation()
+      moveDrag(e.clientX, e.clientY, e)
+    }
+    function onUp(e) {
+      e.stopPropagation()
+      document.removeEventListener('mousemove', onMove, true)
+      document.removeEventListener('mouseup', onUp, true)
+      finishDrag(e)
+    }
+    document.addEventListener('mousemove', onMove, true)
+    document.addEventListener('mouseup', onUp, true)
+  })
+
+  // 移动端：touchstart / touchmove / touchend
+  btn.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1) return
+    event.stopPropagation()
+    lastTouchAt = Date.now()
+    const touch = event.changedTouches[0]
+    activeTouchId = touch.identifier
+    beginDrag(touch.clientX, touch.clientY)
+    function findTouch(list) {
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].identifier === activeTouchId) return list[i]
+      }
+      return null
+    }
+    function onMove(e) {
+      if (activeTouchId === null) return
+      const current = findTouch(e.touches)
+      if (!current) return
+      e.stopPropagation()
+      moveDrag(current.clientX, current.clientY, e)
+    }
+    function onEnd(e) {
+      if (activeTouchId !== null) {
+        const current = findTouch(e.changedTouches)
+        if (current) e.stopPropagation()
+        finishDrag(current ? e : null)
+      }
+      document.removeEventListener('touchmove', onMove, true)
+      document.removeEventListener('touchend', onEnd, true)
+      document.removeEventListener('touchcancel', onEnd, true)
+    }
+    document.addEventListener('touchmove', onMove, { capture: true, passive: false })
+    document.addEventListener('touchend', onEnd, { capture: true, passive: false })
+    document.addEventListener('touchcancel', onEnd, { capture: true, passive: false })
+  }, { passive: true })
 
   // 浏览器通常拦截自动播放：先尝试，失败则等第一次交互后再播放。
   start().then(ok => {
