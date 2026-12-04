@@ -369,6 +369,77 @@
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
   }
+/* 霓虹残响：避开底部结束回合按钮 */
+body .bgm-toggle{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z:100;}
+/* ---------- 悬浮背景音乐按钮 ---------- */
+.bgm-toggle{
+  position:fixed;
+  right:calc(18px + env(safe-area-inset-right,0px));
+  bottom:var(--bgm-bottom,calc(18px + env(safe-area-inset-bottom,0px)));
+  z-index:var(--bgm-z,85);
+  width:52px;height:52px;padding:0;
+  display:grid;place-items:center;
+  border-radius:50%;cursor:pointer;font:inherit;color:#fff;
+  border:1px solid rgba(255,158,196,.58);
+  background:linear-gradient(145deg,rgba(255,111,168,.22),rgba(169,139,255,.26));
+  box-shadow:
+    0 10px 30px -12px rgba(255,111,168,.85),
+    0 0 28px -10px rgba(169,139,255,.9);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transition:transform .25s,border-color .25s,box-shadow .25s,background .25s;
+  -webkit-tap-highlight-color:transparent;
+}
+.bgm-toggle:hover,.bgm-toggle:focus-visible{
+  transform:translateY(-3px) scale(1.04);
+  border-color:rgba(255,190,235,.92);
+  box-shadow:
+    0 16px 38px -12px rgba(255,111,168,1),
+    0 0 38px -8px rgba(169,139,255,.95);
+  outline:none;
+}
+.bgm-toggle:focus-visible{outline:1px solid rgba(255,190,235,.9);outline-offset:4px}
+.bgm-toggle .bgm-icon{
+  position:relative;z-index:1;
+  font-size:1.25rem;line-height:1;
+  filter:drop-shadow(0 0 8px rgba(255,158,196,.85));
+  animation:bgmFloat 2.8s ease-in-out infinite;
+}
+.bgm-toggle .bgm-ring{
+  position:absolute;inset:-7px;border-radius:50%;
+  border:1px solid rgba(255,158,196,.42);
+  opacity:0;pointer-events:none;
+}
+.bgm-toggle.is-playing{
+  border-color:rgba(255,158,196,.92);
+  background:linear-gradient(145deg,rgba(255,111,168,.34),rgba(169,139,255,.36));
+  box-shadow:
+    0 12px 36px -10px rgba(255,111,168,1),
+    0 0 44px -8px rgba(169,139,255,1);
+}
+.bgm-toggle.is-playing .bgm-icon{
+  animation:bgmBeat 1.15s ease-in-out infinite;
+  filter:drop-shadow(0 0 10px rgba(255,158,196,1));
+}
+.bgm-toggle.is-playing .bgm-ring{animation:bgmPulse 2s ease-out infinite}
+@keyframes bgmFloat{50%{transform:translateY(-2px)}}
+@keyframes bgmBeat{0%,100%{transform:scale(1)}45%{transform:scale(1.15)}}
+@keyframes bgmPulse{
+  0%{transform:scale(.86);opacity:.7}
+  70%{transform:scale(1.35);opacity:0}
+  100%{opacity:0}
+}
+@media (max-width:640px){
+  .bgm-toggle{
+    width:46px;height:46px;
+    right:calc(12px + env(safe-area-inset-right,0px));
+  }
+  .bgm-toggle .bgm-icon{font-size:1.1rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .bgm-toggle .bgm-icon,
+  .bgm-toggle.is-playing .bgm-icon,
+  .bgm-toggle.is-playing .bgm-ring{animation:none}
+}
 </style>
 </head>
 <body>
@@ -775,6 +846,106 @@
 
   startGame();
 })();
+</script>
+<audio id="bgm-audio" src="https://slildisn.github.io/bgm.mp3" loop preload="auto"></audio>
+<button type="button" class="bgm-toggle" id="bgm-toggle" aria-label="播放背景音乐" aria-pressed="false" title="播放背景音乐">
+  <span class="bgm-ring" aria-hidden="true"></span>
+  <span class="bgm-icon" aria-hidden="true">🎵</span>
+</button>
+
+<script>
+(() => {
+  const audio = document.getElementById('bgm-audio')
+  const btn = document.getElementById('bgm-toggle')
+  if (!audio || !btn) return
+  const icon = btn.querySelector('.bgm-icon')
+  const TARGET_VOLUME = 0.45
+  const isTouchButton = event => !!(event.target && event.target.closest && event.target.closest('#bgm-toggle'))
+  let fadeFrame = 0
+  let starting = false
+
+  audio.loop = true
+  audio.volume = 0
+
+  function paint(isPlaying) {
+    btn.classList.toggle('is-playing', isPlaying)
+    btn.setAttribute('aria-pressed', String(isPlaying))
+    btn.setAttribute('aria-label', isPlaying ? '暂停背景音乐' : '播放背景音乐')
+    btn.title = isPlaying ? '暂停背景音乐' : '播放背景音乐'
+    if (icon) icon.textContent = isPlaying ? '🎶' : '🎵'
+  }
+
+  function fadeTo(target, duration, pauseAtEnd = false) {
+    cancelAnimationFrame(fadeFrame)
+    const from = audio.volume
+    const startedAt = performance.now()
+    function step(now) {
+      const t = Math.min(1, (now - startedAt) / duration)
+      const eased = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
+      audio.volume = Math.max(0, Math.min(1, from + (target - from) * eased))
+      if (t < 1) {
+        fadeFrame = requestAnimationFrame(step)
+      } else if (pauseAtEnd) {
+        audio.pause()
+      }
+    }
+    fadeFrame = requestAnimationFrame(step)
+  }
+
+  async function start() {
+    if (starting) return false
+    starting = true
+    cancelAnimationFrame(fadeFrame)
+    audio.volume = 0
+    try {
+      await audio.play()
+      paint(true)
+      fadeTo(TARGET_VOLUME, 900)
+      return true
+    } catch (error) {
+      paint(false)
+      return false
+    } finally {
+      starting = false
+    }
+  }
+
+  function stop() {
+    paint(false)
+    fadeTo(0, 320, true)
+  }
+
+  btn.addEventListener('click', event => {
+    event.preventDefault()
+    event.stopPropagation()
+    if (audio.paused) start()
+    else stop()
+  })
+  btn.addEventListener('pointerdown', event => { event.stopPropagation() }, { passive: true })
+  btn.addEventListener('keydown', event => { event.stopPropagation() })
+
+  audio.addEventListener('play', () => paint(true))
+  audio.addEventListener('pause', () => paint(false))
+  audio.addEventListener('error', () => {
+    btn.title = '背景音乐加载失败'
+    btn.setAttribute('aria-label', '背景音乐加载失败')
+  })
+
+  // 浏览器通常拦截自动播放：先尝试，失败则等第一次交互后再播放。
+  start().then(ok => {
+    if (ok) return
+    function unlock(event) {
+      if (isTouchButton(event)) return
+      start().then(started => {
+        if (!started) return
+        document.removeEventListener('pointerdown', unlock, true)
+        document.removeEventListener('keydown', unlock, true)
+      })
+    }
+    document.addEventListener('pointerdown', unlock, true)
+    document.addEventListener('keydown', unlock, true)
+  })
+})()
 </script>
 </body>
 </html>
