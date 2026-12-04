@@ -370,20 +370,13 @@
     *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
   }
 /* 霓虹残响：避开底部结束回合按钮 */
-body .bgm-dock{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z:100;}
-/* ---------- 悬浮音乐播放器 ---------- */
-.bgm-dock{
+body .bgm-orb{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z:100;}
+/* ---------- 悬浮音乐球 ---------- */
+.bgm-orb{
   position:fixed;
   right:calc(18px + env(safe-area-inset-right,0px));
   bottom:var(--bgm-bottom,calc(18px + env(safe-area-inset-bottom,0px)));
   z-index:var(--bgm-z,85);
-  display:flex;align-items:center;gap:8px;
-  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-  cursor:grab;
-}
-.bgm-dock.is-dragging{cursor:grabbing;will-change:left,top;transition:none}
-.bgm-btn{
-  position:relative;flex:0 0 52px;
   width:52px;height:52px;padding:0;
   display:grid;place-items:center;
   border-radius:50%;cursor:grab;font:inherit;color:#fff;
@@ -397,7 +390,7 @@ body .bgm-dock{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z
   -webkit-tap-highlight-color:transparent;
   touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 }
-.bgm-btn:hover,.bgm-btn:focus-visible{
+.bgm-orb:hover,.bgm-orb:focus-visible{
   transform:translateY(-3px) scale(1.04);
   border-color:rgba(255,190,235,.92);
   box-shadow:
@@ -405,45 +398,37 @@ body .bgm-dock{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z
     0 0 38px -8px rgba(169,139,255,.95);
   outline:none;
 }
-.bgm-btn:focus-visible{outline:1px solid rgba(255,190,235,.9);outline-offset:4px}
-.bgm-dock.is-dragging .bgm-btn{
+.bgm-orb:focus-visible{outline:1px solid rgba(255,190,235,.9);outline-offset:4px}
+.bgm-orb.is-dragging{
   cursor:grabbing;
   transform:none;
   transition:none;
+  will-change:left,top;
 }
-.bgm-dock.is-dragging .bgm-icon{animation:none}
-.bgm-btn .bgm-icon{
+.bgm-orb.is-dragging .bgm-icon{animation:none}
+.bgm-orb .bgm-icon{
   position:relative;z-index:1;
   display:block;font-size:1.25rem;line-height:1;
   filter:drop-shadow(0 0 8px rgba(255,158,196,.85));
+  animation:bgmFloat 2.8s ease-in-out infinite;
 }
-#bgm-toggle .bgm-icon{animation:bgmFloat 2.8s ease-in-out infinite}
-#bgm-next{
-  border-color:rgba(169,139,255,.62);
-  background:linear-gradient(145deg,rgba(169,139,255,.28),rgba(85,231,255,.16));
-}
-#bgm-next .bgm-icon{
-  filter:drop-shadow(0 0 8px rgba(169,139,255,.9));
-  transition:transform .2s ease;
-}
-#bgm-next:active .bgm-icon{transform:translateX(2px)}
-.bgm-btn .bgm-ring{
+.bgm-orb .bgm-ring{
   position:absolute;inset:-7px;border-radius:50%;
   border:1px solid rgba(255,158,196,.42);
   opacity:0;pointer-events:none;
 }
-#bgm-toggle.is-playing{
+.bgm-orb.is-playing{
   border-color:rgba(255,158,196,.92);
   background:linear-gradient(145deg,rgba(255,111,168,.34),rgba(169,139,255,.36));
   box-shadow:
     0 12px 36px -10px rgba(255,111,168,1),
     0 0 44px -8px rgba(169,139,255,1);
 }
-#bgm-toggle.is-playing .bgm-icon{
+.bgm-orb.is-playing .bgm-icon{
   animation:bgmBeat 1.15s ease-in-out infinite;
   filter:drop-shadow(0 0 10px rgba(255,158,196,1));
 }
-#bgm-toggle.is-playing .bgm-ring{animation:bgmPulse 2s ease-out infinite}
+.bgm-orb.is-playing .bgm-ring{animation:bgmPulse 2s ease-out infinite}
 @keyframes bgmFloat{50%{transform:translateY(-2px)}}
 @keyframes bgmBeat{0%,100%{transform:scale(1)}45%{transform:scale(1.15)}}
 @keyframes bgmPulse{
@@ -452,17 +437,16 @@ body .bgm-dock{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z
   100%{opacity:0}
 }
 @media (max-width:640px){
-  .bgm-dock{
-    gap:6px;
+  .bgm-orb{
+    width:46px;height:46px;
     right:calc(12px + env(safe-area-inset-right,0px));
   }
-  .bgm-btn{flex-basis:46px;width:46px;height:46px}
-  .bgm-btn .bgm-icon{font-size:1.1rem}
+  .bgm-orb .bgm-icon{font-size:1.1rem}
 }
 @media (prefers-reduced-motion:reduce){
-  .bgm-btn .bgm-icon,
-  #bgm-toggle.is-playing .bgm-icon,
-  #bgm-toggle.is-playing .bgm-ring{animation:none}
+  .bgm-orb .bgm-icon,
+  .bgm-orb.is-playing .bgm-icon,
+  .bgm-orb.is-playing .bgm-ring{animation:none}
 }
 </style>
 </head>
@@ -872,15 +856,10 @@ body .bgm-dock{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z
 })();
 </script>
 <audio id="bgm-audio" src="https://slildisn.github.io/bgm.mp3" loop preload="auto"></audio>
-<div class="bgm-dock" id="bgm-dock" role="group" aria-label="背景音乐控制">
-  <button type="button" class="bgm-btn" id="bgm-toggle" aria-label="播放背景音乐" aria-pressed="false" title="播放背景音乐">
-    <span class="bgm-ring" aria-hidden="true"></span>
-    <span class="bgm-icon" aria-hidden="true">🎵</span>
-  </button>
-  <button type="button" class="bgm-btn" id="bgm-next" aria-label="下一首背景音乐" title="下一首">
-    <span class="bgm-icon" aria-hidden="true">⏭️</span>
-  </button>
-</div>
+<button type="button" class="bgm-orb" id="bgm-toggle" aria-label="播放背景音乐" aria-pressed="false" title="播放背景音乐">
+  <span class="bgm-ring" aria-hidden="true"></span>
+  <span class="bgm-icon" aria-hidden="true">🎵</span>
+</button>
 
 <script>
 (() => {
@@ -889,19 +868,20 @@ body .bgm-dock{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z
     'https://slildisn.github.io/bgm2.mp3'
   ]
   const audio = document.getElementById('bgm-audio')
-  const dock = document.getElementById('bgm-dock')
-  const playBtn = document.getElementById('bgm-toggle')
-  const nextBtn = document.getElementById('bgm-next')
-  if (!audio || !dock || !playBtn || !nextBtn) return
-  const playIcon = playBtn.querySelector('.bgm-icon')
+  const orb = document.getElementById('bgm-toggle')
+  if (!audio || !orb) return
+  const icon = orb.querySelector('.bgm-icon')
   const TARGET_VOLUME = 0.45
-  const isTouchButton = event => !!(event.target && event.target.closest && event.target.closest('#bgm-dock'))
+  const isTouchOrb = event => !!(event.target && event.target.closest && event.target.closest('#bgm-toggle'))
   const DRAG_THRESHOLD = 5
+  const LONG_PRESS_MS = 420
+  const DOUBLE_CLICK_MS = 260
   const EDGE_GAP = 6
   let trackIndex = 0
   let fadeFrame = 0
   let playToken = 0
   let ignoreClickUntil = 0
+  let clickTimer = 0
   let drag = null
   let activeTouchId = null
   let lastTouchAt = 0
@@ -911,21 +891,18 @@ body .bgm-dock{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z
   audio.src = playlist[trackIndex]
   audio.load()
 
-  function updateLabels(isPlaying) {
+  function updateLabel(isPlaying) {
     const total = playlist.length
     const current = trackIndex + 1
-    playBtn.setAttribute('aria-label', `${isPlaying ? '暂停' : '播放'}背景音乐（${current}/${total}）`)
-    playBtn.title = `${isPlaying ? '暂停' : '播放'}背景音乐（${current}/${total}）`
-    const next = current >= total ? 1 : current + 1
-    nextBtn.setAttribute('aria-label', `下一首背景音乐（${next}/${total}）`)
-    nextBtn.title = `下一首（${next}/${total}）`
+    orb.setAttribute('aria-label', `${isPlaying ? '暂停' : '播放'}背景音乐（${current}/${total}），双击下一首`)
+    orb.title = `${isPlaying ? '暂停' : '播放'}背景音乐（${current}/${total}） · 双击下一首`
   }
 
   function paint(isPlaying) {
-    playBtn.classList.toggle('is-playing', isPlaying)
-    playBtn.setAttribute('aria-pressed', String(isPlaying))
-    if (playIcon) playIcon.textContent = isPlaying ? '🎶' : '🎵'
-    updateLabels(isPlaying)
+    orb.classList.toggle('is-playing', isPlaying)
+    orb.setAttribute('aria-pressed', String(isPlaying))
+    if (icon) icon.textContent = isPlaying ? '🎶' : '🎵'
+    updateLabel(isPlaying)
   }
 
   function fadeTo(target, duration, pauseAtEnd = false) {
@@ -979,33 +956,42 @@ body .bgm-dock{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z
     start()
   }
 
+  function cancelPendingClick() {
+    if (!clickTimer) return
+    clearTimeout(clickTimer)
+    clickTimer = 0
+  }
+
   audio.addEventListener('play', () => paint(true))
   audio.addEventListener('pause', () => paint(false))
   audio.addEventListener('error', () => {
-    playBtn.title = '背景音乐加载失败'
-    playBtn.setAttribute('aria-label', '背景音乐加载失败')
+    orb.title = '背景音乐加载失败'
+    orb.setAttribute('aria-label', '背景音乐加载失败')
   })
 
-  // 点击切换播放/切歌。拖拽结束后的 click 会被 ignoreClickUntil 吃掉。
-  playBtn.addEventListener('click', event => {
+  // 单击延迟执行；260ms 内出现第二次点击就取消单击并切歌。
+  orb.addEventListener('click', event => {
     event.preventDefault()
     event.stopPropagation()
     if (Date.now() < ignoreClickUntil) return
-    if (audio.paused) start()
-    else stop()
+    if (clickTimer) {
+      cancelPendingClick()
+      nextTrack()
+      return
+    }
+    clickTimer = setTimeout(() => {
+      clickTimer = 0
+      if (audio.paused) start()
+      else stop()
+    }, DOUBLE_CLICK_MS)
   })
-  nextBtn.addEventListener('click', event => {
-    event.preventDefault()
-    event.stopPropagation()
-    if (Date.now() < ignoreClickUntil) return
-    nextTrack()
-  })
-  dock.addEventListener('pointerdown', event => { event.stopPropagation() }, { passive: true })
-  dock.addEventListener('keydown', event => { event.stopPropagation() })
+  orb.addEventListener('pointerdown', event => { event.stopPropagation() }, { passive: true })
+  orb.addEventListener('keydown', event => { event.stopPropagation() })
+  orb.addEventListener('contextmenu', event => event.preventDefault())
 
   function clampPosition(x, y) {
-    const w = dock.offsetWidth || 112
-    const h = dock.offsetHeight || 52
+    const w = orb.offsetWidth || 52
+    const h = orb.offsetHeight || 52
     const maxX = Math.max(EDGE_GAP, window.innerWidth - w - EDGE_GAP)
     const maxY = Math.max(EDGE_GAP, window.innerHeight - h - EDGE_GAP)
     return {
@@ -1015,44 +1001,62 @@ body .bgm-dock{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z
   }
 
   function beginDrag(x, y) {
-    const rect = dock.getBoundingClientRect()
-    drag = { startX: x, startY: y, left: rect.left, top: rect.top, moved: false }
+    const rect = orb.getBoundingClientRect()
+    drag = {
+      startX: x, startY: y, left: rect.left, top: rect.top,
+      active: false, longPressed: false, timer: 0
+    }
+    drag.timer = setTimeout(() => {
+      if (!drag) return
+      drag.longPressed = true
+      orb.classList.add('is-dragging')
+    }, LONG_PRESS_MS)
+  }
+
+  function activateDrag() {
+    if (!drag || drag.active) return
+    drag.active = true
+    clearTimeout(drag.timer)
+    drag.timer = 0
+    cancelPendingClick()
+    orb.classList.add('is-dragging')
   }
 
   function moveDrag(x, y, event) {
     if (!drag) return
     const dx = x - drag.startX
     const dy = y - drag.startY
-    if (!drag.moved && Math.hypot(dx, dy) > DRAG_THRESHOLD) {
-      drag.moved = true
-      dock.classList.add('is-dragging')
+    if (!drag.active && Math.hypot(dx, dy) > DRAG_THRESHOLD) activateDrag()
+    if (!drag.active && drag.longPressed) {
+      if (dx || dy) activateDrag()
     }
-    if (!drag.moved) return
+    if (!drag.active) return
     if (event && event.cancelable) event.preventDefault()
     const pos = clampPosition(drag.left + dx, drag.top + dy)
-    dock.style.right = 'auto'
-    dock.style.bottom = 'auto'
-    dock.style.left = pos.x + 'px'
-    dock.style.top = pos.y + 'px'
+    orb.style.right = 'auto'
+    orb.style.bottom = 'auto'
+    orb.style.left = pos.x + 'px'
+    orb.style.top = pos.y + 'px'
   }
 
   function finishDrag(event) {
     if (!drag) return
-    const moved = drag.moved
+    clearTimeout(drag.timer)
+    const suppress = drag.active || drag.longPressed
     drag = null
     activeTouchId = null
-    dock.classList.remove('is-dragging')
-    if (moved) {
-      ignoreClickUntil = Date.now() + 450
+    orb.classList.remove('is-dragging')
+    if (suppress) {
+      ignoreClickUntil = Date.now() + 400
       if (event && event.cancelable) event.preventDefault()
     }
   }
 
   function keepInside() {
-    if (!dock.style.left) return
-    const pos = clampPosition(parseFloat(dock.style.left) || 0, parseFloat(dock.style.top) || 0)
-    dock.style.left = pos.x + 'px'
-    dock.style.top = pos.y + 'px'
+    if (!orb.style.left) return
+    const pos = clampPosition(parseFloat(orb.style.left) || 0, parseFloat(orb.style.top) || 0)
+    orb.style.left = pos.x + 'px'
+    orb.style.top = pos.y + 'px'
   }
 
   window.addEventListener('resize', keepInside)
@@ -1060,7 +1064,7 @@ body .bgm-dock{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z
   window.addEventListener('blur', () => finishDrag())
 
   // PC：mousedown / mousemove / mouseup
-  dock.addEventListener('mousedown', event => {
+  orb.addEventListener('mousedown', event => {
     if (event.button !== 0 || Date.now() - lastTouchAt < 700) return
     event.stopPropagation()
     beginDrag(event.clientX, event.clientY)
@@ -1080,7 +1084,7 @@ body .bgm-dock{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z
   })
 
   // 移动端：touchstart / touchmove / touchend
-  dock.addEventListener('touchstart', event => {
+  orb.addEventListener('touchstart', event => {
     if (event.touches.length !== 1) return
     event.stopPropagation()
     lastTouchAt = Date.now()
@@ -1119,7 +1123,7 @@ body .bgm-dock{--bgm-bottom:calc(env(safe-area-inset-bottom,0px) + 82px);--bgm-z
   start().then(ok => {
     if (ok) return
     function unlock(event) {
-      if (isTouchButton(event)) return
+      if (isTouchOrb(event)) return
       start().then(started => {
         if (!started) return
         document.removeEventListener('pointerdown', unlock, true)
