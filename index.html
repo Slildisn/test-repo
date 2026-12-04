@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>霓虹残响 · NEON ECHO</title>
+<style>
+  :root{
+    --bg:#04060d;--cyan:#55e7ff;--pink:#ff3ec8;--purple:#8f6bff;
+    --text:#e9f8ff;--muted:#7890a6;--line:rgba(85,231,255,.18);
+    --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:
+      radial-gradient(circle at 15% 0,rgba(255,62,200,.18),transparent 38%),
+      radial-gradient(circle at 85% 10%,rgba(85,231,255,.16),transparent 40%),
+      radial-gradient(circle at 50% 105%,rgba(143,107,255,.2),transparent 46%),
+      var(--bg);
+    color:var(--text);overflow-x:hidden;
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.6;
+    background-image:
+      linear-gradient(rgba(85,231,255,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(85,231,255,.045) 1px,transparent 1px);
+    background-size:48px 48px;
+    mask-image:linear-gradient(#000,transparent 82%);
+    -webkit-mask-image:linear-gradient(#000,transparent 82%);
+    animation:gridMove 9s linear infinite;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;z-index:30;pointer-events:none;opacity:.3;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px);
+  }
+  .app{
+    position:relative;z-index:1;width:min(960px,calc(100% - 20px));margin:auto;
+    min-height:100vh;min-height:100dvh;padding:14px 0 18px;
+    display:flex;flex-direction:column;gap:10px;
+  }
+
+  /* 顶栏 */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .mark{
+    width:36px;height:36px;flex:0 0 auto;display:grid;place-items:center;
+    color:var(--cyan);font:700 16px var(--mono);
+    border:1px solid rgba(85,231,255,.5);background:rgba(85,231,255,.08);
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    animation:pulse 3s ease-in-out infinite;
+  }
+  h1{
+    margin:0;font-size:19px;line-height:1.1;letter-spacing:.2em;font-weight:800;
+    text-shadow:0 0 16px rgba(85,231,255,.55);white-space:nowrap;
+  }
+  .brand p{margin:4px 0 0;font:8px var(--mono);letter-spacing:.18em;color:var(--muted);white-space:nowrap}
+  .turn{
+    flex:0 0 auto;padding:7px 10px;font:9px var(--mono);letter-spacing:.14em;
+    color:#91a7ba;border:1px solid var(--line);background:rgba(5,10,20,.7);
+  }
+  .turn b{margin-left:5px;font-size:12px;color:var(--cyan);text-shadow:0 0 9px var(--cyan)}
+
+  /* 面板 */
+  .zone{
+    position:relative;
+    background:linear-gradient(180deg,rgba(14,24,44,.88),rgba(5,10,19,.94));
+    border:1px solid var(--line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03),0 16px 40px rgba(0,0,0,.35);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  }
+  .enemy{padding:15px 17px;border-color:rgba(255,62,200,.2);overflow:hidden}
+  .player{padding:14px 16px 10px;overflow:hidden}
+  .tag{
+    position:absolute;top:9px;right:11px;font:7px var(--mono);
+    letter-spacing:.18em;color:#536b80;pointer-events:none;
+  }
+  .enemy.hit,.player.hit{animation:shake .36s ease}
+  .enemy.attacking .avatar{animation:lunge .38s ease-in-out}
+
+  /* 敌人 */
+  .enemy-row{display:flex;align-items:center;gap:16px;min-width:0}
+  .avatar{
+    position:relative;width:88px;height:88px;flex:0 0 88px;
+    display:grid;place-items:center;filter:drop-shadow(0 0 14px rgba(255,62,200,.5));
+  }
+  .ring{
+    position:absolute;inset:0;border:1px dashed rgba(255,62,200,.4);
+    border-radius:50%;animation:spin 16s linear infinite;
+  }
+  .ring::before,.ring::after{
+    content:"";position:absolute;width:5px;height:5px;border-radius:50%;
+    background:var(--pink);box-shadow:0 0 8px var(--pink);
+  }
+  .ring::before{top:5px;left:20px}
+  .ring::after{right:18px;bottom:6px}
+  .orb{
+    width:68px;height:68px;display:grid;place-items:center;
+    color:#ffd6f5;font:700 24px var(--mono);
+    text-shadow:0 0 10px var(--pink),0 0 28px rgba(255,62,200,.8);
+    background:
+      radial-gradient(circle at 50% 30%,rgba(255,139,232,.55),transparent 36%),
+      conic-gradient(from 20deg,#ff3ec8,#40104d,#14081f,#ff3ec8);
+    clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);
+    animation:bob 4s ease-in-out infinite;
+  }
+  .enemy-info{flex:1;min-width:0}
+  .enemy-name{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .enemy-name h2{
+    margin:0;font-size:19px;letter-spacing:.08em;color:#ffe8fa;
+    text-shadow:0 0 12px rgba(255,62,200,.4);
+  }
+  .enemy-name span{font:7px var(--mono);letter-spacing:.08em;color:#8b6a89}
+  .hp-row{display:flex;align-items:center;gap:8px}
+  .hp-label{width:20px;font:700 8px var(--mono);letter-spacing:.1em;color:#8197ab}
+  .bar{
+    position:relative;flex:1;height:9px;overflow:hidden;
+    background:#070c16;border:1px solid rgba(255,255,255,.08);
+    box-shadow:inset 0 1px 5px rgba(0,0,0,.8);
+  }
+  .bar i{
+    display:block;width:100%;height:100%;transition:width .35s ease;
+    background:linear-gradient(90deg,#ff2f6d,#ff68a5);
+    box-shadow:0 0 12px rgba(255,47,109,.6);
+  }
+  .bar.low i{background:linear-gradient(90deg,#ff3030,#ff8f3d);animation:blink 1s infinite}
+  .hp-num{
+    flex:0 0 auto;min-width:60px;text-align:right;
+    font:9px var(--mono);color:#b5c9d9;white-space:nowrap;
+  }
+  .chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{
+    padding:4px 7px;border:1px solid rgba(85,231,255,.18);background:rgba(85,231,255,.04);
+    font:8px var(--mono);letter-spacing:.05em;color:#8ba3b6;
+  }
+  .chip b{color:var(--cyan);font-size:11px}
+  .chip.intent{border-color:rgba(255,62,200,.2);background:rgba(255,62,200,.04)}
+  .chip.intent b{color:#ff8fe3}
+
+  /* 日志 */
+  .log{
+    min-height:55px;max-height:55px;overflow:hidden;padding:7px 11px;
+    border-left:2px solid var(--cyan);background:rgba(3,8,16,.74);
+    font:10px/1.5 var(--mono);color:#839aad;
+  }
+  .log div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;opacity:.7}
+  .log div::before{content:"> ";color:#3f5b70}
+  .log div:last-child{opacity:1;color:#cfe1ed;animation:fade .2s ease}
+  .log .turn{color:var(--cyan)}.log .player{color:#8ff3cb}
+  .log .enemy{color:#ff9cdd}.log .warn{color:#ffbd66}
+  .log .win{color:#6dffc4}.log .lose{color:#ff6685}
+
+  /* 玩家 */
+  .player-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .who{display:flex;align-items:center;gap:9px;min-width:0}
+  .sigil{
+    width:31px;height:31px;flex:0 0 auto;display:grid;place-items:center;
+    color:var(--cyan);font:700 13px var(--mono);
+    border:1px solid rgba(85,231,255,.42);background:rgba(85,231,255,.09);
+    clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+    text-shadow:0 0 8px var(--cyan);
+  }
+  .who h2{margin:0;font-size:14px;letter-spacing:.06em}
+  .who h2 small{margin-left:5px;font:7px var(--mono);letter-spacing:.08em;color:#526b81}
+  .phase{margin-top:3px;font:8px var(--mono);letter-spacing:.06em;color:#60778b}
+  .phase b{color:var(--cyan);font-weight:600}
+  .stats{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .stat{
+    display:flex;align-items:center;gap:6px;padding:5px 8px;
+    border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.025);
+    font:8px var(--mono);letter-spacing:.05em;color:#657d91;
+  }
+  .stat b{font:11px var(--mono);color:var(--cyan)}
+  .pips{display:flex;gap:3px}
+  .pips i{
+    width:8px;height:8px;transform:rotate(45deg);
+    border:1px solid rgba(85,231,255,.3);background:rgba(85,231,255,.04);
+    transition:all .2s;
+  }
+  .pips i.on{
+    border-color:#c9fdff;background:#8df8ff;
+    box-shadow:0 0 7px var(--cyan),0 0 15px rgba(85,231,255,.4);
+  }
+  .player-hp{margin-top:8px}
+  .player-hp .bar i{
+    background:linear-gradient(90deg,#36ddff,#7dffd1);
+    box-shadow:0 0 12px rgba(54,221,255,.55);
+  }
+  .hand-meta{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin-top:9px;font:8px var(--mono);letter-spacing:.05em;color:#5e7488;
+  }
+  .hand-meta b{color:#b2c7d7}
+  .hand{
+    display:flex;align-items:flex-end;justify-content:center;gap:10px;
+    min-height:210px;padding:26px 3px 3px;overflow-x:auto;overflow-y:hidden;
+    scrollbar-width:thin;scrollbar-color:rgba(85,231,255,.25) transparent;
+  }
+  .hand::-webkit-scrollbar{height:4px}
+  .hand::-webkit-scrollbar-thumb{background:rgba(85,231,255,.25)}
+  .empty{width:100%;padding:45px 0;text-align:center;font:9px var(--mono);letter-spacing:.14em;color:#344a5d}
+
+  /* 卡牌 */
+  .card{
+    --a:#55e7ff;--s:rgba(85,231,255,.45);--g:rgba(85,231,255,.18);
+    position:relative;flex:0 0 136px;width:136px;height:180px;padding:9px 10px;
+    display:flex;flex-direction:column;text-align:left;font-family:inherit;color:var(--text);
+    border:1px solid var(--s);border-radius:0;appearance:none;-webkit-appearance:none;
+    background:
+      radial-gradient(circle at 50% 28%,var(--g),transparent 58%),
+      linear-gradient(160deg,rgba(255,255,255,.05),transparent 40%),#080d19;
+    box-shadow:inset 0 0 24px rgba(0,0,0,.5),0 8px 18px rgba(0,0,0,.3);
+    cursor:pointer;overflow:hidden;outline:none;
+    transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease,filter .2s;
+  }
+  .card::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:2px;
+    background:linear-gradient(90deg,transparent,var(--a),transparent);
+  }
+  .card::after{
+    content:"";position:absolute;inset:-20%;pointer-events:none;
+    background:linear-gradient(110deg,transparent 34%,rgba(255,255,255,.17) 48%,transparent 62%);
+    transform:translateX(-125%);transition:transform .45s ease;
+  }
+  .card:hover:not(:disabled),.card:focus-visible:not(:disabled){
+    transform:translateY(-13px) scale(1.03);border-color:var(--a);
+    box-shadow:0 18px 30px -12px var(--g),0 0 22px var(--g);
+  }
+  .card:hover:not(:disabled)::after,.card:focus-visible:not(:disabled)::after{transform:translateX(125%)}
+  .card:disabled{
+    opacity:.36;filter:grayscale(1);cursor:not-allowed;
+    transform:none;box-shadow:none;
+  }
+  .card.deal{animation:deal .3s cubic-bezier(.2,.8,.25,1) both;animation-delay:calc(var(--i)*40ms)}
+  .card-fire{--a:#ff8a4c;--s:rgba(255,138,76,.45);--g:rgba(255,138,76,.18)}
+  .card-wall{--a:#55e7ff;--s:rgba(85,231,255,.45);--g:rgba(85,231,255,.16)}
+  .card-heavy{--a:#ff47d0;--s:rgba(255,71,208,.45);--g:rgba(255,71,208,.18)}
+  .card-top{display:flex;align-items:center;justify-content:space-between;gap:5px}
+  .cost{
+    width:22px;height:22px;display:grid;place-items:center;
+    font:700 11px var(--mono);color:#061018;
+    background:linear-gradient(135deg,#d9fdff,var(--a));
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    box-shadow:0 0 10px var(--g);
+  }
+  .kind{font:7px var(--mono);letter-spacing:.14em;color:var(--a)}
+  .glyph{
+    margin:12px 0 6px;text-align:center;font:700 34px var(--mono);
+    color:var(--a);text-shadow:0 0 10px var(--g),0 0 26px var(--g);
+  }
+  .cname{font-size:15px;line-height:1.2;font-weight:700;letter-spacing:.08em;color:#f3fcff}
+  .cdesc{margin-top:4px;font-size:9px;line-height:1.5;color:#8da4b7}
+  .cen{
+    margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,.07);
+    font:6px var(--mono);letter-spacing:.13em;color:var(--a);opacity:.62;
+  }
+
+  /* 浮字 */
+  .floats{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+  .float{
+    position:absolute;top:42%;transform:translateX(-50%);white-space:nowrap;
+    font:800 19px var(--mono);color:#ff6b86;
+    text-shadow:0 0 10px rgba(255,60,100,.9),0 0 24px rgba(255,60,100,.4);
+    animation:rise 1s ease-out forwards;
+  }
+  .float.shield{color:#75f4ff;font-size:13px;text-shadow:0 0 10px rgba(85,231,255,.9)}
+
+  /* 底栏 */
+  .footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px}
+  .hint{font:8px/1.5 var(--mono);letter-spacing:.04em;color:#4e6579}
+  #endTurn{
+    min-width:190px;padding:10px 26px;display:flex;flex-direction:column;align-items:center;gap:3px;
+    font-family:inherit;color:#e2fcff;cursor:pointer;border-radius:0;appearance:none;-webkit-appearance:none;
+    border:1px solid rgba(85,231,255,.7);
+    background:linear-gradient(100deg,rgba(85,231,255,.16),rgba(143,107,255,.14) 55%,rgba(255,62,200,.14));
+    box-shadow:0 0 20px rgba(85,231,255,.13),inset 0 0 22px rgba(85,231,255,.07);
+    clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);
+    transition:transform .2s,box-shadow .2s,filter .2s;
+  }
+  #endTurn span{font-size:14px;font-weight:700;letter-spacing:.16em}
+  #endTurn small{font:6px var(--mono);letter-spacing:.25em;color:#80dbe8}
+  #endTurn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 0 30px rgba(85,231,255,.28)}
+  #endTurn:disabled{opacity:.4;filter:grayscale(.8);cursor:not-allowed}
+  #endTurn:focus-visible,.restart:focus-visible{outline:1px solid #fff;outline-offset:3px}
+
+  /* 结算 */
+  .overlay{
+    --r:#55e7ff;--rg:rgba(85,231,255,.23);
+    position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;
+    background:rgba(2,5,12,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;
+  }
+  .overlay.win{--r:#ff3ec8;--rg:rgba(255,62,200,.25)}
+  .overlay.lose{--r:#ff4d6d;--rg:rgba(255,77,109,.25)}
+  .overlay.show{opacity:1;visibility:visible}
+  .result{
+    width:min(390px,100%);padding:28px 22px;text-align:center;
+    border:1px solid var(--r);
+    background:linear-gradient(170deg,rgba(14,24,44,.98),rgba(5,9,17,.99));
+    box-shadow:0 0 70px var(--rg),inset 0 0 40px rgba(0,0,0,.5);
+    transform:translateY(16px) scale(.97);transition:transform .3s;
+  }
+  .overlay.show .result{transform:none}
+  .result-tag{margin-bottom:9px;font:8px var(--mono);letter-spacing:.2em;color:var(--r)}
+  .result h2{
+    margin:0 0 11px;font-size:27px;letter-spacing:.16em;color:#fff;
+    text-shadow:0 0 22px var(--rg);
+  }
+  .result p{margin:0 auto 21px;max-width:290px;font-size:11px;line-height:1.8;color:#8da4b8}
+  .restart{
+    min-width:170px;padding:11px 20px;font-family:inherit;font-size:12px;font-weight:700;
+    letter-spacing:.14em;color:#fff;border-radius:0;appearance:none;-webkit-appearance:none;
+    border:1px solid var(--r);background:var(--rg);cursor:pointer;transition:transform .2s,box-shadow .2s;
+  }
+  .restart:hover{transform:translateY(-2px);box-shadow:0 0 28px var(--rg)}
+
+  @keyframes gridMove{to{background-position:0 48px,48px 0}}
+  @keyframes pulse{50%{box-shadow:0 0 26px rgba(85,231,255,.35)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes bob{50%{transform:translateY(-6px)}}
+  @keyframes lunge{42%{transform:translateY(22px) scale(1.15)}}
+  @keyframes shake{20%{transform:translateX(-5px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+  @keyframes blink{50%{filter:brightness(1.5)}}
+  @keyframes deal{from{opacity:0;transform:translateY(18px) scale(.95)}}
+  @keyframes fade{from{opacity:0;transform:translateY(3px)}}
+  @keyframes rise{
+    0%{opacity:0;transform:translate(-50%,8px) scale(.8)}
+    16%{opacity:1;transform:translate(-50%,0) scale(1.08)}
+    100%{opacity:0;transform:translate(-50%,-60px) scale(.92)}
+  }
+
+  @media (max-width:640px){
+    .app{width:calc(100% - 14px);padding-top:9px;gap:8px}
+    h1{font-size:17px;letter-spacing:.14em}
+    .brand p{font-size:7px;letter-spacing:.12em}
+    .mark{width:32px;height:32px;font-size:14px}
+    .turn{font-size:8px;padding:6px 8px}
+    .enemy{padding:12px}
+    .enemy-row{gap:10px}
+    .avatar{width:74px;height:74px;flex-basis:74px}
+    .orb{width:57px;height:57px;font-size:20px}
+    .ring::before{left:17px}.ring::after{right:15px}
+    .enemy-name{margin-bottom:6px;gap:5px}
+    .enemy-name h2{font-size:16px}
+    .enemy-name span{font-size:6px}
+    .hp-num{min-width:54px;font-size:8px}
+    .chips{gap:5px;margin-top:6px}
+    .chip{font-size:7px;padding:4px 6px}
+    .log{min-height:51px;max-height:51px;padding:6px 9px;font-size:9px}
+    .player{padding:11px 9px 8px}
+    .who h2{font-size:13px}
+    .stat{padding:4px 6px}
+    .hand-meta{margin-top:8px;font-size:7px}
+    .hand{gap:7px;min-height:185px;padding:24px 2px 3px;justify-content:flex-start}
+    .card{flex-basis:104px;width:104px;height:158px;padding:8px}
+    .cost{width:19px;height:19px;font-size:10px}
+    .glyph{font-size:28px;margin:9px 0 5px}
+    .cname{font-size:13px}
+    .cdesc{font-size:8px}
+    .cen{font-size:5px;padding-top:5px}
+    .footer{flex-direction:column;align-items:stretch;gap:7px}
+    .hint{text-align:center;font-size:7px}
+    #endTurn{width:100%;min-width:0;padding:9px 20px 8px}
+    .result{padding:24px 18px}
+    .result h2{font-size:23px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="mark">◈</div>
+        <div>
+          <h1>霓虹残响</h1>
+          <p>NEON ECHO // COMBAT SIM</p>
+        </div>
+      </div>
+      <div class="turn">TURN <b id="turnNum">00</b></div>
+    </header>
+
+    <section class="zone enemy" id="enemyZone" aria-label="敌人区域">
+      <span class="tag">// HOSTILE ENTITY</span>
+      <div class="enemy-row">
+        <div class="avatar" aria-hidden="true">
+          <div class="ring"></div>
+          <div class="orb">◈</div>
+        </div>
+        <div class="enemy-info">
+          <div class="enemy-name">
+            <h2>虚空猎手</h2>
+            <span>VOID STALKER // LV.07</span>
+          </div>
+          <div class="hp-row">
+            <span class="hp-label">HP</span>
+            <div class="bar" id="enemyHpBar"><i></i></div>
+            <span class="hp-num" id="enemyHpText">40 / 40</span>
+          </div>
+          <div class="chips">
+            <span class="chip">⬡ 护盾 <b id="enemyShield">0</b></span>
+            <span class="chip intent">攻击意图 <b>5</b> DMG</span>
+          </div>
+        </div>
+      </div>
+      <div class="floats" id="enemyFloat"></div>
+    </section>
+
+    <div class="log" id="log" aria-live="polite" aria-label="战斗日志"></div>
+
+    <section class="zone player" id="playerZone" aria-label="玩家区域">
+      <span class="tag">// OPERATIVE</span>
+      <div class="player-top">
+        <div class="who">
+          <div class="sigil" aria-hidden="true">◉</div>
+          <div>
+            <h2>你 <small>RUNNER_07</small></h2>
+            <div class="phase">状态：<b id="phaseText">行动中</b></div>
+          </div>
+        </div>
+        <div class="stats">
+          <span class="stat">护盾 <b id="playerShield">0</b></span>
+          <span class="stat">
+            法力 <span class="pips" id="manaPips"></span>
+            <b id="manaText">3/3</b>
+          </span>
+        </div>
+      </div>
+      <div class="hp-row player-hp">
+        <span class="hp-label">HP</span>
+        <div class="bar" id="playerHpBar"><i></i></div>
+        <span class="hp-num" id="playerHpText">30 / 30</span>
+      </div>
+      <div class="hand-meta">
+        <span>手牌 <b id="handCount">0</b> / 5</span>
+        <span>牌库 <b id="deckCount">10</b> · 弃牌 <b id="discardCount">0</b></span>
+      </div>
+      <div class="hand" id="hand"></div>
+      <div class="floats" id="playerFloat"></div>
+    </section>
+
+    <footer class="footer">
+      <div class="hint" id="hint">点击手牌施放 · 法力不足时卡牌变灰</div>
+      <button id="endTurn" type="button">
+        <span id="endTurnLabel">结束回合</span>
+        <small>END TURN</small>
+      </button>
+    </footer>
+  </div>
+
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="result" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+      <div class="result-tag" id="overlayTag">// TARGET NEUTRALIZED</div>
+      <h2 id="overlayTitle">任务完成</h2>
+      <p id="overlayDesc"></p>
+      <button class="restart" id="restart" type="button">重新接入</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const CFG = { playerHp: 30, enemyHp: 40, mana: 3, hand: 5, draw: 2, enemyDamage: 5, deckSize: 10 };
+  const LIB = {
+    fireball: { kind:'fireball', name:'火球术', en:'FIREBALL', cost:1, kindName:'攻击', glyph:'✹', desc:'造成 5 点伤害', damage:5 },
+    wall:     { kind:'wall',     name:'铁壁',   en:'BULWARK',  cost:1, kindName:'防御', glyph:'⬢', desc:'获得 5 点护盾', shield:5 },
+    heavy:    { kind:'heavy',    name:'重击',   en:'HEAVY STRIKE', cost:2, kindName:'攻击', glyph:'ϟ', desc:'造成 10 点伤害', damage:10 }
+  };
+
+  const $ = id => document.getElementById(id);
+  const el = {
+    turn:$('turnNum'), enemyZone:$('enemyZone'), enemyFloat:$('enemyFloat'),
+    enemyHpBar:$('enemyHpBar'), enemyHpText:$('enemyHpText'), enemyShield:$('enemyShield'),
+    log:$('log'), playerZone:$('playerZone'), playerFloat:$('playerFloat'),
+    playerHpBar:$('playerHpBar'), playerHpText:$('playerHpText'), playerShield:$('playerShield'),
+    manaPips:$('manaPips'), manaText:$('manaText'), phaseText:$('phaseText'),
+    hand:$('hand'), handCount:$('handCount'), deckCount:$('deckCount'), discardCount:$('discardCount'),
+    hint:$('hint'), endTurn:$('endTurn'), endTurnLabel:$('endTurnLabel'),
+    overlay:$('overlay'), overlayTag:$('overlayTag'), overlayTitle:$('overlayTitle'),
+    overlayDesc:$('overlayDesc'), restart:$('restart')
+  };
+
+  let state, uid = 0, overlayTimer = 0;
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const makeCard = kind => ({ ...LIB[kind], uid: ++uid });
+
+  function shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+
+  function makeDeck() {
+    const deck = [];
+    for (let i = 0; i < CFG.deckSize; i++) {
+      const r = Math.random();
+      deck.push(makeCard(r < .42 ? 'fireball' : r < .72 ? 'wall' : 'heavy'));
+    }
+    // 保底 4 张攻击牌，避免随机牌库整局没有输出。
+    let attacks = deck.filter(card => card.damage).length;
+    while (attacks < 4) {
+      deck[deck.findIndex(card => !card.damage)] = makeCard(Math.random() < .6 ? 'fireball' : 'heavy');
+      attacks++;
+    }
+    return shuffle(deck);
+  }
+
+  function startGame() {
+    const battleId = (state?.battleId || 0) + 1;
+    clearTimeout(overlayTimer);
+    hideOverlay();
+    state = {
+      battleId, turn:0, phase:'setup', over:false,
+      playerHp:CFG.playerHp, playerShield:0,
+      mana:CFG.mana, maxMana:CFG.mana,
+      enemyHp:CFG.enemyHp, enemyShield:0,
+      deck:makeDeck(), discard:[], hand:[], log:[], dealing:false
+    };
+    addLog('>> 神经链接已建立。斗兽场协议加载完毕。');
+    startTurn();
+  }
+
+  function startTurn() {
+    if (state.over) return;
+    state.phase = 'player';
+    state.turn++;
+    state.mana = state.maxMana;
+    state.dealing = true;
+    addLog(`>> 回合 ${String(state.turn).padStart(2,'0')} 开始：法力回满，抽取 2 张牌。`, 'turn');
+    draw(CFG.draw);
+    render();
+    state.dealing = false;
+  }
+
+  function draw(count) {
+    for (let i = 0; i < count; i++) {
+      if (!state.deck.length) {
+        if (!state.discard.length) {
+          addLog('!! 牌库与弃牌堆均已耗尽。', 'warn');
+          break;
+        }
+        state.deck = shuffle(state.discard);
+        state.discard = [];
+        addLog('>> 弃牌堆已重新洗入牌库。');
+      }
+      const card = state.deck.pop();
+      if (state.hand.length >= CFG.hand) {
+        state.discard.push(card);
+        addLog(`!! 手牌已满，【${card.name}】被自动弃置。`, 'warn');
+      } else {
+        state.hand.push(card);
+      }
+    }
+  }
+
+  function playCard(index) {
+    if (state.phase !== 'player' || state.over) return;
+    const card = state.hand[index];
+    if (!card || state.mana < card.cost) return;
+
+    state.mana -= card.cost;
+    state.hand.splice(index, 1);
+    state.discard.push(card);
+    addLog(`>> 你施放了【${card.name}】。`, 'player');
+
+    if (card.damage) {
+      const before = state.enemyHp;
+      const blocked = Math.min(state.enemyShield, card.damage);
+      state.enemyShield -= blocked;
+      state.enemyHp = Math.max(0, state.enemyHp - (card.damage - blocked));
+      const dealt = before - state.enemyHp;
+      if (blocked) floatText(el.enemyFloat, `护盾 -${blocked}`, 'shield');
+      if (dealt) {
+        floatText(el.enemyFloat, `-${dealt}`);
+        flash(el.enemyZone, 'hit');
+      }
+      addLog(`>> 虚空猎手受到 ${dealt} 点伤害${blocked ? `（护盾抵挡 ${blocked} 点）` : ''}。`, 'enemy');
+    }
+
+    if (card.shield) {
+      state.playerShield += card.shield;
+      floatText(el.playerFloat, `+${card.shield} 护盾`, 'shield');
+      flash(el.playerZone, 'hit');
+      addLog(`>> 你获得 ${card.shield} 点护盾。`, 'player');
+    }
+
+    render();
+    if (state.enemyHp <= 0) finish(true);
+  }
+
+  async function endTurn() {
+    if (state.phase !== 'player' || state.over) return;
+    const battleId = state.battleId;
+    state.phase = 'enemy';
+    addLog('>> 你结束了回合。敌方开始充能……', 'warn');
+    render();
+
+    await wait(520);
+    if (battleId !== state.battleId || state.over) return;
+    el.enemyZone.classList.add('attacking');
+    await wait(360);
+    if (battleId !== state.battleId || state.over) return;
+    el.enemyZone.classList.remove('attacking');
+
+    const blocked = Math.min(state.playerShield, CFG.enemyDamage);
+    state.playerShield -= blocked;
+    const before = state.playerHp;
+    state.playerHp = Math.max(0, state.playerHp - (CFG.enemyDamage - blocked));
+    const dealt = before - state.playerHp;
+
+    flash(el.playerZone, 'hit');
+    if (blocked) floatText(el.playerFloat, `护盾 -${blocked}`, 'shield');
+    if (dealt) floatText(el.playerFloat, `-${dealt} HP`);
+    addLog(`>> 虚空猎手发动【湮灭脉冲】。护盾抵挡 ${blocked} 点，你受到 ${dealt} 点伤害。`, 'enemy');
+    render();
+
+    await wait(680);
+    if (battleId !== state.battleId || state.over) return;
+    state.playerHp <= 0 ? finish(false) : startTurn();
+  }
+
+  function finish(win) {
+    if (state.over) return;
+    state.over = true;
+    state.phase = 'over';
+    addLog(win ? '>> 目标生命体征归零。任务完成。' : '!! 你的生命体征归零。链接中断。', win ? 'win' : 'lose');
+    render();
+    overlayTimer = setTimeout(() => { if (state.over) showOverlay(win); }, 460);
+  }
+
+  function showOverlay(win) {
+    el.overlay.classList.toggle('win', win);
+    el.overlay.classList.toggle('lose', !win);
+    el.overlayTag.textContent = win ? '// TARGET NEUTRALIZED' : '// SIGNAL LOST';
+    el.overlayTitle.textContent = win ? '任务完成' : '连接中断';
+    el.overlayDesc.textContent = win
+      ? `虚空猎手已被清除。你在第 ${state.turn} 回合结束战斗，剩余 ${state.playerHp} 点生命值。`
+      : '你的生命值归零。斗兽场记录已封存，等待下一次接入。';
+    el.restart.textContent = win ? '再次接入' : '重新接入';
+    el.overlay.classList.add('show');
+    el.overlay.setAttribute('aria-hidden', 'false');
+    el.restart.focus({ preventScroll: true });
+  }
+
+  function hideOverlay() {
+    el.overlay.classList.remove('show', 'win', 'lose');
+    el.overlay.setAttribute('aria-hidden', 'true');
+  }
+
+  function addLog(text, tone = '') {
+    state.log.push({ text, tone });
+    if (state.log.length > 30) state.log.shift();
+    renderLog();
+  }
+
+  function render() {
+    renderStats();
+    renderHand();
+    renderMeta();
+    renderLog();
+  }
+
+  function renderStats() {
+    const eRatio = Math.max(0, state.enemyHp / CFG.enemyHp);
+    const pRatio = Math.max(0, state.playerHp / CFG.playerHp);
+
+    el.enemyHpBar.firstElementChild.style.width = `${eRatio * 100}%`;
+    el.enemyHpBar.classList.toggle('low', eRatio <= .3);
+    el.enemyHpText.textContent = `${state.enemyHp} / ${CFG.enemyHp}`;
+    el.enemyShield.textContent = state.enemyShield;
+
+    el.playerHpBar.firstElementChild.style.width = `${pRatio * 100}%`;
+    el.playerHpBar.classList.toggle('low', pRatio <= .3);
+    el.playerHpText.textContent = `${state.playerHp} / ${CFG.playerHp}`;
+    el.playerShield.textContent = state.playerShield;
+
+    el.manaPips.innerHTML = Array.from({ length: state.maxMana }, (_, i) =>
+      `<i class="${i < state.mana ? 'on' : ''}"></i>`
+    ).join('');
+    el.manaPips.setAttribute('aria-label', `法力 ${state.mana} / ${state.maxMana}`);
+    el.manaText.textContent = `${state.mana}/${state.maxMana}`;
+  }
+
+  function renderHand() {
+    if (!state.hand.length) {
+      el.hand.innerHTML = '<div class="empty">// 手牌为空 //</div>';
+      return;
+    }
+    const canAct = state.phase === 'player' && !state.over;
+    el.hand.innerHTML = state.hand.map((card, i) => {
+      const locked = !canAct || state.mana < card.cost;
+      return `<button class="card card-${card.kind}${state.dealing ? ' deal' : ''}"
+        type="button" data-index="${i}" style="--i:${i}" ${locked ? 'disabled' : ''}
+        aria-label="${card.name}，消耗 ${card.cost} 点法力，${card.desc}">
+        <span class="card-top"><span class="cost">${card.cost}</span><span class="kind">${card.kindName}</span></span>
+        <span class="glyph">${card.glyph}</span>
+        <span class="cname">${card.name}</span>
+        <span class="cdesc">${card.desc}</span>
+        <span class="cen">${card.en}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function renderMeta() {
+    el.turn.textContent = String(state.turn).padStart(2, '0');
+    el.handCount.textContent = state.hand.length;
+    el.deckCount.textContent = state.deck.length;
+    el.discardCount.textContent = state.discard.length;
+    el.phaseText.textContent = state.phase === 'enemy' ? '敌方回合' : state.phase === 'over' ? '战斗结束' : '行动中';
+
+    const locked = state.phase !== 'player' || state.over;
+    el.endTurn.disabled = locked;
+    el.endTurnLabel.textContent = state.phase === 'enemy' ? '敌方行动中' : state.phase === 'over' ? '战斗结束' : '结束回合';
+
+    if (state.phase === 'enemy') el.hint.textContent = '敌方正在行动，请等待……';
+    else if (state.phase === 'over') el.hint.textContent = '本局战斗已结束。';
+    else if (!state.hand.length) el.hint.textContent = '手牌为空 · 结束回合继续';
+    else if (!state.hand.some(card => card.cost <= state.mana)) el.hint.textContent = '法力不足 · 结束回合等待下一轮';
+    else el.hint.textContent = '点击手牌施放 · 法力不足时卡牌变灰';
+  }
+
+  function renderLog() {
+    el.log.innerHTML = '';
+    state.log.slice(-3).forEach(entry => {
+      const line = document.createElement('div');
+      line.className = entry.tone;
+      line.textContent = entry.text;
+      el.log.appendChild(line);
+    });
+  }
+
+  function floatText(layer, text, type = '') {
+    const node = document.createElement('span');
+    node.className = `float ${type}`;
+    node.textContent = text;
+    node.style.left = `${24 + Math.random() * 52}%`;
+    layer.appendChild(node);
+    setTimeout(() => node.remove(), 1100);
+  }
+
+  function flash(node, className) {
+    node.classList.remove(className);
+    void node.offsetWidth;
+    node.classList.add(className);
+    setTimeout(() => node.classList.remove(className), 620);
+  }
+
+  el.hand.addEventListener('click', event => {
+    const card = event.target.closest('.card');
+    if (!card || card.disabled) return;
+    playCard(Number(card.dataset.index));
+  });
+
+  el.endTurn.addEventListener('click', endTurn);
+  el.restart.addEventListener('click', startGame);
+
+  document.addEventListener('keydown', event => {
+    if (state.phase !== 'player' || state.over || event.target.closest('button')) return;
+    if (/^[1-5]$/.test(event.key) && state.hand[Number(event.key) - 1]) {
+      event.preventDefault();
+      playCard(Number(event.key) - 1);
+    }
+    if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault();
+      endTurn();
+    }
+  });
+
+  startGame();
+})();
+</script>
+</body>
+</html>
