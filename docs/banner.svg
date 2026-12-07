@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="霓虹残响 NEON ECHO">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#04060d"/>
+      <stop offset="1" stop-color="#070a14"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#55e7ff"/>
+      <stop offset=".55" stop-color="#b18bff"/>
+      <stop offset="1" stop-color="#ff3ec8"/>
+    </linearGradient>
+    <radialGradient id="glowPink" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ff3ec8" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ff3ec8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowCyan" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#55e7ff" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#55e7ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowPurple" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#8f6bff" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#8f6bff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#55e7ff" stroke-opacity=".07"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" fill="url(#bg)"/>
+  <rect width="1200" height="320" fill="url(#grid)"/>
+  <circle cx="150" cy="40" r="260" fill="url(#glowPink)"/>
+  <circle cx="1080" cy="60" r="300" fill="url(#glowCyan)"/>
+  <circle cx="700" cy="330" r="320" fill="url(#glowPurple)"/>
+
+  <!-- 三张卡牌剪影 -->
+  <g opacity=".9">
+    <g transform="translate(880 92) rotate(-9)">
+      <rect width="132" height="176" fill="#080d19" stroke="#ff8a4c" stroke-opacity=".55"/>
+      <rect width="132" height="2" fill="#ff8a4c"/>
+      <text x="66" y="104" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="46" fill="#ff8a4c" text-anchor="middle" opacity=".85">✹</text>
+      <text x="66" y="146" font-family="ui-monospace, monospace" font-size="11" fill="#8da4b8" text-anchor="middle" letter-spacing="2">FIREBALL</text>
+    </g>
+    <g transform="translate(962 84) rotate(-2)">
+      <rect width="132" height="176" fill="#080d19" stroke="#55e7ff" stroke-opacity=".55"/>
+      <rect width="132" height="2" fill="#55e7ff"/>
+      <text x="66" y="104" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="46" fill="#55e7ff" text-anchor="middle" opacity=".85">⬢</text>
+      <text x="66" y="146" font-family="ui-monospace, monospace" font-size="11" fill="#8da4b8" text-anchor="middle" letter-spacing="2">BULWARK</text>
+    </g>
+    <g transform="translate(1046 96) rotate(7)">
+      <rect width="132" height="176" fill="#080d19" stroke="#ff47d0" stroke-opacity=".55"/>
+      <rect width="132" height="2" fill="#ff47d0"/>
+      <text x="66" y="104" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="46" fill="#ff47d0" text-anchor="middle" opacity=".85">ϟ</text>
+      <text x="66" y="146" font-family="ui-monospace, monospace" font-size="11" fill="#8da4b8" text-anchor="middle" letter-spacing="2">HEAVY</text>
+    </g>
+  </g>
+
+  <!-- 标题（先画一层模糊光晕） -->
+  <text x="80" y="176" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="82" font-weight="700" letter-spacing="8" fill="#8f6bff" opacity=".55" filter="url(#soft)">NEON ECHO</text>
+  <text x="80" y="176" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="82" font-weight="700" letter-spacing="8" fill="url(#title)">NEON ECHO</text>
+
+  <text x="84" y="220" font-family="'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif" font-size="26" fill="#e9f8ff" letter-spacing="6">霓虹残响</text>
+  <text x="84" y="258" font-family="ui-monospace, monospace" font-size="13" fill="#7890a6" letter-spacing="4">CARD BATTLE SIM // 3 STAGES // SINGLE FILE</text>
+
+  <rect x="84" y="282" width="168" height="2" fill="url(#title)" opacity=".85"/>
+</svg>
