@@ -62,6 +62,12 @@
     color:#91a7ba;border:1px solid var(--line);background:rgba(5,10,20,.7);
   }
   .turn b{margin-left:5px;font-size:12px;color:var(--cyan);text-shadow:0 0 9px var(--cyan)}
+  .meta{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .stage{
+    padding:7px 10px;font:9px var(--mono);letter-spacing:.14em;
+    color:#91a7ba;border:1px solid var(--line);background:rgba(5,10,20,.7);
+  }
+  .stage b{margin:0 1px;font-size:12px;color:var(--pink);text-shadow:0 0 9px var(--pink)}
 
   /* 面板 */
   .zone{
@@ -237,6 +243,9 @@
   .card-fire{--a:#ff8a4c;--s:rgba(255,138,76,.45);--g:rgba(255,138,76,.18)}
   .card-wall{--a:#55e7ff;--s:rgba(85,231,255,.45);--g:rgba(85,231,255,.16)}
   .card-heavy{--a:#ff47d0;--s:rgba(255,71,208,.45);--g:rgba(255,71,208,.18)}
+  .card-pierce{--a:#9d7bff;--s:rgba(157,123,255,.45);--g:rgba(157,123,255,.18)}
+  .card-rush{--a:#55ffb0;--s:rgba(85,255,176,.45);--g:rgba(85,255,176,.18)}
+  .card-barrier{--a:#ffd166;--s:rgba(255,209,102,.45);--g:rgba(255,209,102,.18)}
   .card-top{display:flex;align-items:center;justify-content:space-between;gap:5px}
   .cost{
     width:22px;height:22px;display:grid;place-items:center;
@@ -309,6 +318,12 @@
     text-shadow:0 0 22px var(--rg);
   }
   .result p{margin:0 auto 21px;max-width:290px;font-size:11px;line-height:1.8;color:#8da4b8}
+  .reward{margin:0 0 20px}
+  .reward[hidden]{display:none}
+  .reward-hint{margin:0 0 11px;font:8px var(--mono);letter-spacing:.18em;color:var(--r)}
+  .reward-cards{display:flex;gap:8px;justify-content:center}
+  .reward-cards .card{flex:1 1 0;width:auto;min-width:0;height:170px;padding:8px}
+  .reward-cards .card:hover{transform:translateY(-8px) scale(1.02)}
   .restart{
     min-width:170px;padding:11px 20px;font-family:inherit;font-size:12px;font-weight:700;
     letter-spacing:.14em;color:#fff;border-radius:0;appearance:none;-webkit-appearance:none;
@@ -482,7 +497,10 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
           <p>NEON ECHO // COMBAT SIM</p>
         </div>
       </div>
-      <div class="turn">TURN <b id="turnNum">00</b></div>
+      <div class="meta">
+        <div class="stage">STAGE <b id="stageNum">1</b>/3</div>
+        <div class="turn">TURN <b id="turnNum">00</b></div>
+      </div>
     </header>
 
     <section class="zone enemy" id="enemyZone" aria-label="敌人区域">
@@ -494,8 +512,8 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
         </div>
         <div class="enemy-info">
           <div class="enemy-name">
-            <h2>虚空猎手</h2>
-            <span>VOID STALKER // LV.07</span>
+            <h2 id="enemyName">虚空猎手</h2>
+            <span id="enemyEn">VOID STALKER // LV.07</span>
           </div>
           <div class="hp-row">
             <span class="hp-label">HP</span>
@@ -504,7 +522,7 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
           </div>
           <div class="chips">
             <span class="chip">⬡ 护盾 <b id="enemyShield">0</b></span>
-            <span class="chip intent">攻击意图 <b>5</b> DMG</span>
+            <span class="chip intent">攻击意图 <b id="enemyIntent">5</b> DMG</span>
           </div>
         </div>
       </div>
@@ -558,6 +576,10 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
       <div class="result-tag" id="overlayTag">// TARGET NEUTRALIZED</div>
       <h2 id="overlayTitle">任务完成</h2>
       <p id="overlayDesc"></p>
+      <div class="reward" id="reward" hidden>
+        <p class="reward-hint">// 选择一张卡接入牌组</p>
+        <div class="reward-cards" id="rewardCards"></div>
+      </div>
       <button class="restart" id="restart" type="button">重新接入</button>
     </div>
   </div>
@@ -566,11 +588,20 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
 (() => {
   'use strict';
 
-  const CFG = { playerHp: 30, enemyHp: 40, mana: 3, hand: 5, draw: 2, enemyDamage: 5, deckSize: 10 };
+  const CFG = { playerHp: 30, mana: 3, hand: 5, draw: 2, deckSize: 10, heal: 7 };
+  // 三段连战：生命与牌组跨段延续，段与段之间恢复少量生命并选一张新卡。
+  const ENEMIES = [
+    { name:'虚空猎手', en:'VOID STALKER // LV.07',    hp:40, damage:5, intent:'湮灭脉冲' },
+    { name:'熔核哨兵', en:'CORE SENTINEL // LV.12',   hp:54, damage:6, intent:'过载切割' },
+    { name:'残响核心', en:'NEON ECHO CORE // LV.??',  hp:70, damage:7, intent:'终末共振' }
+  ];
   const LIB = {
     fireball: { kind:'fireball', name:'火球术', en:'FIREBALL', cost:1, kindName:'攻击', glyph:'✹', desc:'造成 5 点伤害', damage:5 },
     wall:     { kind:'wall',     name:'铁壁',   en:'BULWARK',  cost:1, kindName:'防御', glyph:'⬢', desc:'获得 5 点护盾', shield:5 },
-    heavy:    { kind:'heavy',    name:'重击',   en:'HEAVY STRIKE', cost:2, kindName:'攻击', glyph:'ϟ', desc:'造成 10 点伤害', damage:10 }
+    heavy:    { kind:'heavy',    name:'重击',   en:'HEAVY STRIKE', cost:2, kindName:'攻击', glyph:'ϟ', desc:'造成 10 点伤害', damage:10 },
+    pierce:   { kind:'pierce',   name:'穿刺',   en:'PIERCE',   cost:1, kindName:'攻击', glyph:'↯', desc:'造成 4 点伤害，无视护盾', damage:4, ignoreShield:true },
+    rush:     { kind:'rush',     name:'疾行',   en:'OVERCLOCK', cost:0, kindName:'辅助', glyph:'≫', desc:'抽 2 张牌', draw:2 },
+    barrier:  { kind:'barrier',  name:'护壁',   en:'AEGIS',    cost:2, kindName:'防御', glyph:'◈', desc:'获得 9 点护盾', shield:9 }
   };
 
   const $ = id => document.getElementById(id);
@@ -583,7 +614,9 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
     hand:$('hand'), handCount:$('handCount'), deckCount:$('deckCount'), discardCount:$('discardCount'),
     hint:$('hint'), endTurn:$('endTurn'), endTurnLabel:$('endTurnLabel'),
     overlay:$('overlay'), overlayTag:$('overlayTag'), overlayTitle:$('overlayTitle'),
-    overlayDesc:$('overlayDesc'), restart:$('restart')
+    overlayDesc:$('overlayDesc'), restart:$('restart'),
+    stageNum:$('stageNum'), enemyName:$('enemyName'), enemyEn:$('enemyEn'),
+    enemyIntent:$('enemyIntent'), reward:$('reward'), rewardCards:$('rewardCards')
   };
 
   let state, uid = 0, overlayTimer = 0;
@@ -614,17 +647,37 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
   }
 
   function startGame() {
-    const battleId = (state?.battleId || 0) + 1;
     clearTimeout(overlayTimer);
     hideOverlay();
     state = {
-      battleId, turn:0, phase:'setup', over:false,
+      battleId:(state?.battleId || 0) + 1, stage:0, turn:0, phase:'setup', over:false,
       playerHp:CFG.playerHp, playerShield:0,
       mana:CFG.mana, maxMana:CFG.mana,
-      enemyHp:CFG.enemyHp, enemyShield:0,
+      enemy:ENEMIES[0], enemyHp:ENEMIES[0].hp, enemyShield:0,
       deck:makeDeck(), discard:[], hand:[], log:[], dealing:false
     };
-    addLog('>> 神经链接已建立。斗兽场协议加载完毕。');
+    addLog('>> 神经链接已建立。斗兽场协议加载完毕：共 ' + ENEMIES.length + ' 段。');
+    startBattle();
+  }
+
+  // 进入当前 stage 对应的战斗：手牌与弃牌洗回牌库，牌组跨段延续。
+  function startBattle() {
+    const enemy = ENEMIES[state.stage];
+    state.battleId++;
+    state.enemy = enemy;
+    state.turn = 0;
+    state.phase = 'player';
+    state.over = false;
+    state.enemyHp = enemy.hp;
+    state.enemyShield = 0;
+    state.playerShield = 0;
+    state.maxMana = CFG.mana + state.stage;
+    state.mana = state.maxMana;
+    state.deck = shuffle([...state.deck, ...state.discard, ...state.hand]);
+    state.discard = [];
+    state.hand = [];
+    addLog('>> 第 ' + (state.stage + 1) + ' / ' + ENEMIES.length + ' 段：' + enemy.name + ' 接入。', 'warn');
+    render();
     startTurn();
   }
 
@@ -672,17 +725,16 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
     addLog(`>> 你施放了【${card.name}】。`, 'player');
 
     if (card.damage) {
-      const before = state.enemyHp;
-      const blocked = Math.min(state.enemyShield, card.damage);
+      const blocked = card.ignoreShield ? 0 : Math.min(state.enemyShield, card.damage);
       state.enemyShield -= blocked;
-      state.enemyHp = Math.max(0, state.enemyHp - (card.damage - blocked));
-      const dealt = before - state.enemyHp;
+      const dealt = Math.min(state.enemyHp, card.damage - blocked);
+      state.enemyHp -= dealt;
       if (blocked) floatText(el.enemyFloat, `护盾 -${blocked}`, 'shield');
       if (dealt) {
         floatText(el.enemyFloat, `-${dealt}`);
         flash(el.enemyZone, 'hit');
       }
-      addLog(`>> 虚空猎手受到 ${dealt} 点伤害${blocked ? `（护盾抵挡 ${blocked} 点）` : ''}。`, 'enemy');
+      addLog(`>> ${state.enemy.name}受到 ${dealt} 点伤害${blocked ? `（护盾抵挡 ${blocked} 点）` : ''}。`, 'enemy');
     }
 
     if (card.shield) {
@@ -693,6 +745,12 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
     }
 
     render();
+    if (card.draw) {
+      state.dealing = true;
+      draw(card.draw);
+      state.dealing = false;
+      render();
+    }
     if (state.enemyHp <= 0) finish(true);
   }
 
@@ -710,16 +768,16 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
     if (battleId !== state.battleId || state.over) return;
     el.enemyZone.classList.remove('attacking');
 
-    const blocked = Math.min(state.playerShield, CFG.enemyDamage);
+    const blocked = Math.min(state.playerShield, state.enemy.damage);
     state.playerShield -= blocked;
     const before = state.playerHp;
-    state.playerHp = Math.max(0, state.playerHp - (CFG.enemyDamage - blocked));
+    state.playerHp = Math.max(0, state.playerHp - (state.enemy.damage - blocked));
     const dealt = before - state.playerHp;
 
     flash(el.playerZone, 'hit');
     if (blocked) floatText(el.playerFloat, `护盾 -${blocked}`, 'shield');
     if (dealt) floatText(el.playerFloat, `-${dealt} HP`);
-    addLog(`>> 虚空猎手发动【湮灭脉冲】。护盾抵挡 ${blocked} 点，你受到 ${dealt} 点伤害。`, 'enemy');
+    addLog(`>> ${state.enemy.name}发动【${state.enemy.intent}】。护盾抵挡 ${blocked} 点，你受到 ${dealt} 点伤害。`, 'enemy');
     render();
 
     await wait(680);
@@ -731,19 +789,53 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
     if (state.over) return;
     state.over = true;
     state.phase = 'over';
-    addLog(win ? '>> 目标生命体征归零。任务完成。' : '!! 你的生命体征归零。链接中断。', win ? 'win' : 'lose');
+    const lastStage = state.stage >= ENEMIES.length - 1;
+    addLog(win ? '>> 目标生命体征归零。' : '!! 你的生命体征归零。链接中断。', win ? 'win' : 'lose');
     render();
-    overlayTimer = setTimeout(() => { if (state.over) showOverlay(win); }, 460);
+    overlayTimer = setTimeout(() => {
+      if (!win) return showOverlay(false);
+      if (lastStage) showOverlay(true);
+      else showReward();
+    }, 460);
+  }
+
+  // 段间奖励：从卡池随机 3 张里挑 1 张，直接进牌组。
+  function showReward() {
+    const pool = shuffle(Object.keys(LIB)).slice(0, 3);
+    el.rewardCards.innerHTML = pool.map(kind => {
+      const card = LIB[kind];
+      return `<button class="card card-${card.kind}" type="button" data-kind="${kind}"
+        aria-label="选择 ${card.name}：${card.desc}">
+        <span class="card-top"><span class="cost">${card.cost}</span><span class="kind">${card.kindName}</span></span>
+        <span class="glyph">${card.glyph}</span>
+        <span class="cname">${card.name}</span>
+        <span class="cdesc">${card.desc}</span>
+        <span class="cen">${card.en}</span>
+      </button>`;
+    }).join('');
+    el.reward.hidden = false;
+    el.restart.hidden = true;
+    el.overlay.classList.remove('lose');
+    el.overlay.classList.add('win');
+    el.overlayTag.textContent = '// SECTOR CLEARED';
+    el.overlayTitle.textContent = `第 ${state.stage + 1} 段清除`;
+    el.overlayDesc.textContent = `${state.enemy.name} 已被清除。恢复 ${CFG.heal} 点生命，并选择一张卡接入牌组。`;
+    el.overlay.classList.add('show');
+    el.overlay.setAttribute('aria-hidden', 'false');
+    const first = el.rewardCards.querySelector('.card');
+    if (first) first.focus({ preventScroll: true });
   }
 
   function showOverlay(win) {
+    el.reward.hidden = true;
+    el.restart.hidden = false;
     el.overlay.classList.toggle('win', win);
     el.overlay.classList.toggle('lose', !win);
     el.overlayTag.textContent = win ? '// TARGET NEUTRALIZED' : '// SIGNAL LOST';
     el.overlayTitle.textContent = win ? '任务完成' : '连接中断';
     el.overlayDesc.textContent = win
-      ? `虚空猎手已被清除。你在第 ${state.turn} 回合结束战斗，剩余 ${state.playerHp} 点生命值。`
-      : '你的生命值归零。斗兽场记录已封存，等待下一次接入。';
+      ? `三段斗兽场全部清除。最后一段在第 ${state.turn} 回合结束，剩余 ${state.playerHp} 点生命值。`
+      : `你在第 ${state.stage + 1} 段倒下。斗兽场记录已封存，等待下一次接入。`;
     el.restart.textContent = win ? '再次接入' : '重新接入';
     el.overlay.classList.add('show');
     el.overlay.setAttribute('aria-hidden', 'false');
@@ -769,12 +861,15 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
   }
 
   function renderStats() {
-    const eRatio = Math.max(0, state.enemyHp / CFG.enemyHp);
+    const eRatio = Math.max(0, state.enemyHp / state.enemy.hp);
     const pRatio = Math.max(0, state.playerHp / CFG.playerHp);
 
     el.enemyHpBar.firstElementChild.style.width = `${eRatio * 100}%`;
     el.enemyHpBar.classList.toggle('low', eRatio <= .3);
-    el.enemyHpText.textContent = `${state.enemyHp} / ${CFG.enemyHp}`;
+    el.enemyHpText.textContent = `${state.enemyHp} / ${state.enemy.hp}`;
+    el.enemyName.textContent = state.enemy.name;
+    el.enemyEn.textContent = state.enemy.en;
+    el.enemyIntent.textContent = state.enemy.damage;
     el.enemyShield.textContent = state.enemyShield;
 
     el.playerHpBar.firstElementChild.style.width = `${pRatio * 100}%`;
@@ -811,6 +906,7 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
 
   function renderMeta() {
     el.turn.textContent = String(state.turn).padStart(2, '0');
+    el.stageNum.textContent = state.stage + 1;
     el.handCount.textContent = state.hand.length;
     el.deckCount.textContent = state.deck.length;
     el.discardCount.textContent = state.discard.length;
@@ -861,6 +957,18 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
 
   el.endTurn.addEventListener('click', endTurn);
   el.restart.addEventListener('click', startGame);
+
+  el.rewardCards.addEventListener('click', event => {
+    const btn = event.target.closest('.card');
+    if (!btn || !btn.dataset.kind) return;
+    state.deck.push(makeCard(btn.dataset.kind));
+    state.playerHp = Math.min(CFG.playerHp, state.playerHp + CFG.heal);
+    state.stage++;
+    el.reward.hidden = true;
+    el.restart.hidden = false;
+    hideOverlay();
+    startBattle();
+  });
 
   document.addEventListener('keydown', event => {
     if (state.phase !== 'player' || state.over || event.target.closest('button')) return;
