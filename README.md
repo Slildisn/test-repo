@@ -1,5 +1,3 @@
-<img src="https://slildisn.github.io/assets/84467c43af.webp" align="right" width="132" alt="看板娘">
-
 <div align="center">
 
 <img src="docs/banner.svg" alt="霓虹残响 NEON ECHO" width="100%">
