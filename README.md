@@ -1,15 +1,17 @@
+<img src="https://slildisn.github.io/assets/84467c43af.webp" align="right" width="132" alt="看板娘">
+
 <div align="center">
 
 <img src="docs/banner.svg" alt="霓虹残响 NEON ECHO" width="100%">
 
-# 霓虹残响 · NEON ECHO
+# 🎴 霓虹残响 · NEON ECHO
 
 **一个单文件网页卡牌游戏，外加两个在 Android 上跑 QEMU 的实验**
 
-![HTML5](https://img.shields.io/badge/HTML5-single--file-ff3ec8?style=flat-square&logo=html5&logoColor=white)
-![deps](https://img.shields.io/badge/dependencies-0-55e7ff?style=flat-square)
-![license](https://img.shields.io/badge/license-MIT-8f6bff?style=flat-square)
-![android](https://img.shields.io/badge/Android-10-3ddc84?style=flat-square&logo=android&logoColor=white)
+![HTML5](https://img.shields.io/badge/HTML5-single--file-ff3ec8?style=for-the-badge&logo=html5&logoColor=white)
+![deps](https://img.shields.io/badge/dependencies-0-55e7ff?style=for-the-badge)
+![license](https://img.shields.io/badge/license-MIT-8f6bff?style=for-the-badge)
+![android](https://img.shields.io/badge/Android-10-3ddc84?style=for-the-badge&logo=android&logoColor=white)
 
 </div>
 
@@ -102,3 +104,11 @@ Android VM 宿主 App（Kotlin，无 AndroidX）：导入 ROM → ForegroundServ
 ## 许可
 
 [MIT](LICENSE) © 2026 Slildisn
+
+---
+
+<div align="center">
+
+**[仓库](https://github.com/Slildisn/test-repo)** · Designed & Directed by Slildisn
+
+</div>
