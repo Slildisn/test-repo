@@ -63,6 +63,17 @@
   }
   .turn b{margin-left:5px;font-size:12px;color:var(--cyan);text-shadow:0 0 9px var(--cyan)}
   .meta{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .home{
+    flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;text-decoration:none;
+    padding:7px 10px;font:9px var(--mono);letter-spacing:.12em;line-height:1;
+    color:var(--cyan);border:1px solid rgba(85,231,255,.38);
+    background:rgba(85,231,255,.07);white-space:nowrap;
+  }
+  .home:hover,.home:active{background:rgba(85,231,255,.2)}
+  @media (max-width:620px){
+    .home{padding:7px 8px;font-size:8px;letter-spacing:.06em}
+    .home .home-full{display:none}
+  }
   .stage{
     padding:7px 10px;font:9px var(--mono);letter-spacing:.14em;
     color:#91a7ba;border:1px solid var(--line);background:rgba(5,10,20,.7);
@@ -501,6 +512,7 @@ body .bgm-orb{--theme-color:var(--pink);--theme-color-2:var(--purple);--glow-col
         <div class="stage">STAGE <b id="stageNum">1</b>/3</div>
         <div class="turn">TURN <b id="turnNum">00</b></div>
       </div>
+      <a class="home" href="https://slildisn.github.io/" aria-label="返回 CYRENE 主站" title="返回 CYRENE 主站">← <span class="home-full">CYRENE </span>主站</a>
     </header>
 
     <section class="zone enemy" id="enemyZone" aria-label="敌人区域">
